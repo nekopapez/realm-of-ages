@@ -465,7 +465,8 @@ const era=()=>Math.min(5,Math.floor(techYr()/20));
 let vip=false,vipOn=true;
 try{localStorage.removeItem('realm-vip');vipOn=localStorage.getItem('realm-vip-on')!=='0'}catch(e){}
 const V=()=>vip&&vipOn&&S.year>=100;
-const baseOpen=t=>t.vip?vip&&S.year>=100:t.alien?!!S.found[t.f]:t.yr===undefined||techYr()>=t.yr;
+const SB=()=>!!S&&S.mode==='sandbox'&&!S.mp;
+const baseOpen=t=>t.vip?vip&&S.year>=100:SB()?true:t.alien?!!S.found[t.f]:t.yr===undefined||techYr()>=t.yr;
 const isOpen=t=>t.vip?baseOpen(t):V()||baseOpen(t);
 function team(f){const t=FAC[f].team;return t==='free'&&!S.allied?f:t}
 const teamOf=o=>o.tm!=null?o.tm:team(o.f);
@@ -1153,8 +1154,8 @@ let lastBroke=0;
 const WC={house:[20,0],castle:[100,80],tower:[30,25],wall:[0,8],arena:[120,40],ballista:[40,10],firetower:[40,30],ctower:[20,60],fbase:[60,40],whut:[40,0],storehouse:[80,40],bakery:[40,30],church:[60,120],stable:[120,20],firestn:[40,80],archer:[60,40],school:[80,60],museum:[20,150],trainst:[100,120],stadium:[150,250],clocktower:[30,100],fountain:[0,40],garden:[30,0],tavern:[80,30],hospital:[20,80],powerplant:[0,150],ferris:[100,40],observatory:[20,80],hero:[0,60],market:[60,40],smith:[40,60],wizard:[20,80],xbow:[50,20],temple:[60,120],well:[10,20],roost:[150,200],fleshpit:[0,60],lzgrid:[0,40],bonet:[20,40],hall:[200,150],lmill:[0,20],quarry:[40,0],farm:[30,0],windmill:[60,10],keep:[120,160],fortress:[300,400],catapult:[60,10],treb:[150,30],spinl:[0,40],chainl:[0,60],eyelz:[0,50],gutspit:[30,30],eye:[60,100],factory:[60,80]};
 function payMat(bt,chk){return true;const c=WC[bt];if(!c||S.mp)return true;const[w,st]=c;if(chk){if((S.wood||0)<w||(S.stone||0)<st){const now=performance.now();if(now-lastBroke>1500){lastBroke=now;toast(`You need ${w} wood and ${st} stone. You have ${Math.floor(S.wood||0)} wood and ${Math.floor(S.stone||0)} stone. Send Workers to chop trees and break rocks!`)}return false}return true}S.wood-=w;S.stone-=st;updMoney();return true}
 function hasMat(w,st){return true;if((S.wood||0)>=w&&(S.stone||0)>=st)return true;toast(`You need ${w} wood and ${st} stone. Send Workers to chop trees and break rocks!`);return false}
-function pay(n){if(!n)return true;if(S.money<n){const now=performance.now();if(now-lastBroke>1500){lastBroke=now;toast(`Not enough money! You need $${n.toLocaleString('en-US')}.`)}return false}S.money-=n;updMoney();return true}
-function updMoney(){if(NET.mute!=null)return;if(S.money>=1e4)award('rich');if(S.money>=1e5)award('mega');$('money').textContent='$'+Math.floor(S.money).toLocaleString('en-US');$('inc').textContent=`+$${(S.inc||0).toLocaleString('en-US')} a year`;$('mats').textContent=''}
+function pay(n){if(!n||SB())return true;if(S.money<n){const now=performance.now();if(now-lastBroke>1500){lastBroke=now;toast(`Not enough money! You need $${n.toLocaleString('en-US')}.`)}return false}S.money-=n;updMoney();return true}
+function updMoney(){if(NET.mute!=null)return;if(S.money>=1e4)award('rich');if(S.money>=1e5)award('mega');$('money').textContent=SB()?'FREE':'$'+Math.floor(S.money).toLocaleString('en-US');$('inc').textContent=`+$${(S.inc||0).toLocaleString('en-US')} a year`;$('mats').textContent=''}
 
 // ---------- 3D rendering
 if(!window.THREE)$('stage').insertAdjacentHTML('beforeend','<p style="position:absolute;inset:40% 0 auto;text-align:center;color:#fff">The 3D engine could not load. Check your internet and reload the page.</p>');
@@ -2040,7 +2041,7 @@ function iconFor(t,c){c.clearRect(0,0,88,88);c.save();c.scale(2,2);const tt=perf
   c.restore()}
 function renderTabs(){if(cat==='vip'&&!vip)cat='cre';$('tabs').innerHTML=CATS.filter(c=>c[0]!=='vip'||vip).map(([id,n,c])=>`<button class="tab${cat===id?' on':''}" data-c="${id}" style="--c:${c}">${n}</button>`).join('');
   $('bar').style.setProperty('--c',CATS.find(c=>c[0]===cat)[2])}
-function toolBtn(t){const open=isOpen(t);return`<button class="tool${tool===t.id?' on':''}${open?'':' lock'}" data-t="${t.id}" title="${t.name}"><canvas width="88" height="88"></canvas><span>${t.name}</span>${t.$?`<small>$${t.$.toLocaleString('en-US')}</small>`:''}${open?'':`<em>${t.vip?(vip?String((S.cal0||0)+100):'VIP only'):t.alien?'Find planet':S.frozen&&t.yr>(S.fz??39)?'Old days':String(calFor(t.yr))}</em>`}</button>`}
+function toolBtn(t){const open=isOpen(t);return`<button class="tool${tool===t.id?' on':''}${open?'':' lock'}" data-t="${t.id}" title="${t.name}"><canvas width="88" height="88"></canvas><span>${t.name}</span>${t.$?`<small>${SB()?'Free':'$'+t.$.toLocaleString('en-US')}</small>`:''}${open?'':`<em>${t.vip?(vip?String((S.cal0||0)+100):'VIP only'):t.alien?'Find planet':S.frozen&&t.yr>(S.fz??39)?'Old days':String(calFor(t.yr))}</em>`}</button>`}
 function renderTools(){
   $('fixedTools').innerHTML=TOOLS.filter(t=>t.cat==='fixed').map(toolBtn).join('');
   $('tools').innerHTML=TOOLS.filter(t=>t.cat===cat&&!t.hide).map(toolBtn).join('');
@@ -2052,7 +2053,7 @@ function renderTools(){
 function updTop(){updMoney();$('vipBtn').textContent=vip?'VIP ★':'VIP';$('yr').textContent=calY();$('era').textContent=ageName();
   for(const b of $('speed').children)b.classList.toggle('on',+b.dataset.s===S.speed);
   $('mode').textContent=S.frozen?'Ages: stay':'Ages: go';$('mode').title=S.frozen?'Time stays in this age. Click to move forward.':'Time moves forward to new ages. Click to stay in this age.';$('mode').classList.toggle('warn',S.frozen);
-  updWhere();$('planetsBtn').textContent=`Planets ${S.unl}/${PORDER.length}`;$('allyBtn').textContent='Allies: '+(S.allied?'on':'off');$('allyBtn').hidden=CQ();$('attackBtn').hidden=!CQ();$('dipBtn').hidden=!CQ();for(const b of $('speed').children)b.disabled=CLIENT;$('mode').disabled=CLIENT}
+  updWhere();$('planetsBtn').textContent=SB()?'Planets: all open':`Planets ${S.unl}/${PORDER.length}`;$('allyBtn').textContent='Allies: '+(S.allied?'on':'off');$('allyBtn').hidden=CQ();$('attackBtn').hidden=!CQ();$('dipBtn').hidden=!CQ();for(const b of $('speed').children)b.disabled=CLIENT;$('mode').disabled=CLIENT}
 function updWhere(){if(!Wd||!S)return;$('where').textContent=(S.mp?(CLIENT?'Online':'Hosting')+' · code '+S.mp.code+' · ':'')+PLANETS[S.cur].name+((Wd.lvl||0)?` · Map ${Math.round(W*H/17600)}x`:'')+(nightNow?' · Night':' · Day')}
 let popT=0;
 function updPop(){updWhere();renderSelBar();if(S.st){questCheck();tutCheck()}const cnt={};for(const u of Wd.units)cnt[u.f]=(cnt[u.f]||0)+1;
@@ -2065,7 +2066,7 @@ function updPop(){updWhere();renderSelBar();if(S.st){questCheck();tutCheck()}con
 function drawPlanet(c,pid,lock){const P=PLANETS[pid],r=rng(PORDER.indexOf(pid)*31+5),n=makeNoise(r);c.clearRect(0,0,220,220);c.save();c.beginPath();c.arc(110,110,100,0,6.3);c.clip();
   for(let y=0;y<220;y+=10)for(let x=0;x<220;x+=10){const h=n(x/60,y/60);c.fillStyle=P.pal[h<.42?DEEP:h<.48?WATER:h<.52?SAND:h<.6?GRASS:h<.66?FOREST:h<.72?MOUNT:SNOW];c.fillRect(x,y,10,10)}
   const gr=c.createRadialGradient(70,70,20,110,110,110);gr.addColorStop(0,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=gr;c.fillRect(0,0,220,220);c.restore()}
-function renderPlanets(){$('plist').innerHTML=PORDER.map((p,i)=>{const P=PLANETS[p],open=i<S.unl||V(),here=S.cur===p,nat=P.native;
+function renderPlanets(){$('plist').innerHTML=PORDER.map((p,i)=>{const P=PLANETS[p],open=i<S.unl||V()||SB(),here=S.cur===p,nat=P.native;
   return`<div class="pl${open?'':' lock'}"><canvas width="220" height="220" data-p="${p}"></canvas><b>${open?P.name:'???'}</b><small>${open?P.desc+(nat?` Home of the ${FAC[nat].name}.`:''):'Launch a rocket to discover this planet.'}</small>${open?`<button class="btn ${here?'':'gold'}" data-go="${p}" ${here?'disabled':''}>${here?'You are here':'Travel'}</button>`:'<button class="btn" disabled>Locked</button>'}</div>`}).join('');
   for(const c of $('plist').querySelectorAll('canvas'))drawPlanet(c.getContext('2d'),c.dataset.p)}
 function switchWorld(pid){if(BP)closeBP();const first=!WORLDS[pid];S.cur=pid;if(PLANETS[pid].native)S.found[PLANETS[pid].native]=1;for(const q of natsOf(pid))S.found[q]=1;Wd=WORLDS[pid]||(WORLDS[pid]=createWorld(pid));setDims(Wd.w||128,Wd.h||88);rebuildOcc();buildGrid();renderTerrain();P=[];sel=null;follow=false;
@@ -2111,7 +2112,7 @@ function renderStart(){const o=SU,B=(k,v,l)=>`<button class="btn${o[k]===v?' on'
   <div><b>Join a friend</b><span class="note" style="margin:0">Type the code your friend gave you.</span><input id="mpCode" maxlength="8" placeholder="Game code" aria-label="Game code" autocomplete="off"><button class="btn on" id="mpJoinBtn">Join game</button></div></div>
   <p id="mpMsg" class="note"></p><p class="note">Friends need to be signed in to Claude, and you need to share this game with them first.</p>
   ${$('startM').dataset.back?'<p class="opt" style="margin-top:12px"><button class="btn" id="stBack">Back to my game</button></p>':''}`;return}
-  $('startBox').innerHTML=`<h2>New game</h2><p>Pick how you want to play.</p><h3>Play</h3><div class="opt">${B('play','solo','Solo')}${B('play','online','Online with friends')}</div><h3>Game type</h3><div class="opt">${B('mode','conquest','Conquest: beat the bots')}${B('mode','sandbox','Sandbox: free play')}</div>
+  $('startBox').innerHTML=`<h2>New game</h2><p>Pick how you want to play.</p><h3>Play</h3><div class="opt">${B('play','solo','Solo')}${B('play','online','Online with friends')}</div><h3>Game type</h3><div class="opt">${B('mode','conquest','Conquest: beat the bots')}${B('mode','sandbox','Sandbox: everything free and unlocked')}</div>
   <h3>Map size</h3><div class="opt">${['Normal','Big','Huge','Giant','Mega'].map((n,i)=>B('msz',i,n)).join('')}</div><p class="note">Mega maps are 6 times bigger than Normal. Big maps can be slow on older computers.</p>
   <h3>How should your people fight?</h3><div class="ages">
    <button class="age${o.tmode==='old'?' on':''}" data-k="tmode" data-v="old"><b>Stay in the olden days</b><span>Castles, knights, swords, bows and catapults. It stays like the old days forever.</span></button>
@@ -2170,7 +2171,7 @@ function renderBP(){const b=BP;if(!b||b.hp<=0||!Wd||!Wd.blds.includes(b)){closeB
     h+=`<p class="note">More add-ons:</p><div class="row">${ADDS.map(([bit,n,d,m,w])=>(b.ad||0)&bit?`<button class="btn on" disabled title="${d}">${n} ✓</button>`:`<button class="btn" data-bp="ad" data-n="${bit}" title="${d}">${n}<small>$${m.toLocaleString('en-US')}</small></button>`).join('')}</div>`}
   if(tr){const k=wk?'w':'f',ul=tupOf(b.tm)[k],cc=TUPC(ul);h+=`<p class="note"><b>${wk?'Worker':'Fighter'} power: level ${ul}/5.</b> ${wk?'Each level: workers chop and mine 35% faster, carry 30% more, and walk faster.':'Each level: all your fighters get 25% more health and hit 27% harder.'}</p>`+(ul<5?`<button class="btn gold" data-bp="wu">Upgrade ${wk?'workers':'fighters'} to level ${ul+1}: $${cc[0].toLocaleString('en-US')}</button>`:`<p class="note">Max power!</p>`)}
   if(b.t==='market')h+=1?`<p class="note">The market turns your town's goods into gold every year.</p>`:`<p class="note">Trade at the market. You have ${Math.floor(S.wood||0)} wood and ${Math.floor(S.stone||0)} stone.</p><div class="row">${MKT.map((m,i)=>`<button class="btn" data-bp="mk" data-n="${i}">${m[0]}</button>`).join('')}</div>`;
-  $('bpan').innerHTML=h}
+  if(SB())h=h.replace(/\$\d[\d,]*/g,'Free');$('bpan').innerHTML=h}
 const tupOf=tm=>{S.tup??={};return S.tup[String(tm??'me')]??={w:0,f:0}};
 const TUPC=l=>[600*(l+1)*(l+1),60*(l+1),40*(l+1)];
 const MKT=[['Sell 50 wood for $150','wood',-50,150],['Sell 50 stone for $200','stone',-50,200],['Buy 50 wood for $250','wood',50,-250],['Buy 50 stone for $300','stone',50,-300]];
@@ -2201,7 +2202,7 @@ function updRes(){const el=$('resBar');if(!S||!Wd||S.mp||!$('startM').hidden){el
   const fi=Wd.units.filter(u=>u.hp>0&&u.job==='sold'&&own(u)).length;
   if(!el.dataset.ok){el.dataset.ok=1;const row=(ic,nm,r)=>`<div class="rr"><span>${ic} ${nm}</span><div class="rb"><i id="rb_${r}"></i></div><b id="rv_${r}"></b></div>`;
     el.innerHTML=`<div class="rh"><span>💰 Gold</span><button class="btn" data-rs="min" id="rs_min">Hide</button></div><div class="rs" style="font-size:20px;font-weight:800;color:#ffd23f" id="rs_g"></div><div class="hide rs" id="rs_gw"></div><div class="hide rs" id="rs_c"></div><div class="hide rs" id="rs_w"></div><div class="hide rs" id="rs_f"></div><div class="hide row"><button class="btn" data-rs="wood">Send idle workers to chop wood</button><button class="btn" data-rs="stone">Send idle workers to mine stone</button></div>`}
-  $('rs_g').textContent='$'+Math.floor(S.money).toLocaleString('en-US');$('rs_gw').textContent=`Gold made from wood and stone so far: $${Math.floor(S.gw||0).toLocaleString('en-US')}`;
+  $('rs_g').textContent=SB()?'FREE: Sandbox mode':'$'+Math.floor(S.money).toLocaleString('en-US');$('rs_gw').textContent=`Gold made from wood and stone so far: $${Math.floor(S.gw||0).toLocaleString('en-US')}`;
   $('rs_min').textContent=resMin?'Show':'Hide';$('rs_c').textContent=`Workers are carrying ${cw.wood} wood and ${cw.stone} stone. It turns into $${Math.round(cw.wood*1.5+cw.stone*2).toLocaleString('en-US')} in gold when they bring it back.`;$('rs_w').textContent=`👷 ${ws.length} workers: ${n.wood} chopping wood · ${n.stone} mining stone · ${n.gold} mining gold · ${bld} building · ${idle} doing nothing`;$('rs_f').textContent=`⚔️ ${fi} fighters`}
 $('resBar').addEventListener('click',e=>{const q=e.target.closest('[data-rs]');if(!q)return;const r=q.dataset.rs;if(r==='min'){resMin=!resMin;updRes();return}
   let k=0;for(const u of Wd.units)if(u.hp>0&&u.job==='work'&&own(u)&&(!u.ord||u.ord.k==='mv')){const j=findRes(r,u.x,u.y,30);if(j>=0){u.ord={k:'gat',r,i:j};u.th=0;k++}}toast(k?`${k} worker${k>1?'s':''} will ${r==='wood'?'chop wood':'mine stone'}.`:`No idle workers. Buy Workers, or there is no ${r==='wood'?'forest':'rock'} close by.`);sfx('pop');updRes()});
