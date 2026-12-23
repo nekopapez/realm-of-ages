@@ -1,0 +1,19 @@
+{
+  "name": "realm-of-ages",
+  "version": "1.0.0",
+  "description": "Realm of Ages: a 3D sandbox and conquest game with online multiplayer",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
