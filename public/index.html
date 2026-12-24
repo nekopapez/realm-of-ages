@@ -162,7 +162,7 @@ header .btn{padding:6px 9px}header{gap:6px}.era{font-size:13px}
   <canvas id="cv"></canvas><div id="vig"></div><button class="btn" id="cineX">Exit cinematic camera</button>
   <div id="labels"></div><div id="flash"></div>
   <div id="camctl"><button class="btn" data-cam="left" title="Turn left" aria-label="Turn camera left">⟲</button><button class="btn" data-cam="right" title="Turn right" aria-label="Turn camera right">⟳</button><button class="btn" data-cam="in" title="Zoom in" aria-label="Zoom in">+</button><button class="btn" data-cam="out" title="Zoom out" aria-label="Zoom out">−</button><button class="btn" data-cam="view" title="Change view">View</button></div>
-  <div class="panel" id="menuPanel" hidden><h2>Menu</h2><div class="mcol"><button class="btn" id="allyBtn">Allies: on</button><button class="btn" id="cineBtn">Cinematic camera</button><button class="btn" id="soundBtn">Sound: on</button><button class="btn" id="helpBtn">How to play</button><button class="btn gold" id="bigBtn" hidden>Make map 2x bigger</button><button class="btn" id="newBtn">New game</button></div></div>
+  <div class="panel" id="menuPanel" hidden><h2>Menu</h2><div class="mcol"><button class="btn" id="allyBtn">Allies: on</button><button class="btn" id="gfxBtn">Graphics: Auto</button><button class="btn" id="cineBtn">Cinematic camera</button><button class="btn" id="soundBtn">Sound: on</button><button class="btn" id="helpBtn">How to play</button><button class="btn gold" id="bigBtn" hidden>Make map 2x bigger</button><button class="btn" id="newBtn">New game</button></div></div>
   <button class="btn" id="attackBtn" hidden>Attack!</button>
   <div class="panel" id="badgePanel" hidden></div>
   <div class="panel" id="questPanel" hidden></div>
@@ -1159,7 +1159,7 @@ function updMoney(){if(NET.mute!=null)return;if(S.money>=1e4)award('rich');if(S.
 
 // ---------- 3D rendering
 if(!window.THREE)$('stage').insertAdjacentHTML('beforeend','<p style="position:absolute;inset:40% 0 auto;text-align:center;color:#fff">The 3D engine could not load. Check your internet and reload the page.</p>');
-const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;const LOW=matchMedia('(pointer:coarse)').matches||innerWidth<700;ren.setPixelRatio(Math.min(LOW?1.5:2,window.devicePixelRatio||1));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+const ren=new THREE.WebGLRenderer({canvas:cv,antialias:true});ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;ren.toneMappingExposure=1.05;const LOW=matchMedia('(pointer:coarse)').matches||innerWidth<700;ren.setPixelRatio(Math.min(LOW?1.5:2,window.devicePixelRatio||1));ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFShadowMap;
 const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.1,900);
 const hemi=new THREE.HemisphereLight(0xe8f4ff,0x5a5040,.65),sun=new THREE.DirectionalLight(0xfff2dc,.95),eyeL=new THREE.PointLight(0xff4010,0,18,2);
 sun.castShadow=true;sun.shadow.mapSize.set(LOW?1024:2048,LOW?1024:2048);sun.shadow.bias=-.0006;scene.add(hemi,sun,sun.target,eyeL);
@@ -1207,6 +1207,7 @@ const terrMat=new THREE.MeshLambertMaterial({vertexColors:true,map:grainTex()});
 const rawH=new Float32Array(MAXN),cH=new Float32Array((MAXW+1)*(MAXH+1));
 const gTrunk=new THREE.CylinderGeometry(.36,.5,1,7),gLeaf=new THREE.IcosahedronGeometry(.5,1),gPine=new THREE.ConeGeometry(.5,1,9),gCyl=new THREE.CylinderGeometry(.5,.5,1,10);
 {const p=gLeaf.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+(Math.sin(x*17+y*11)*.5+Math.cos(z*13-x*7)*.5)*.09;p.setXYZ(i,x*n,y*n,z*n)}gLeaf.computeVertexNormals()}
+const gLeafLo=new THREE.IcosahedronGeometry(.5,0);{const p=gLeafLo.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1.12+(Math.sin(x*17+y*11)*.5)*.06;p.setXYZ(i,x*n,y*n,z*n)}gLeafLo.computeVertexNormals()}
 const treeT=mkI(gTrunk,new THREE.MeshLambertMaterial(),MAXN),treeL=mkI(gLeaf,phong({shininess:4}),MAXN*2),treeP=mkI(gPine,phong({shininess:6}),MAXN*3/2|0),treeG=mkI(gBall,new THREE.MeshBasicMaterial(),MAXN/2|0,false),lavaG=mkI(gBox,new THREE.MeshBasicMaterial(),MAXN/2,false);
 const DB=mkI(gBox,new THREE.MeshLambertMaterial(),26000),DC=mkI(gCone,phong(),4000),DO=mkI(gBall,phong({shininess:25,flatShading:false}),14000),DCy=mkI(gCyl,phong({shininess:18,flatShading:false}),14000),DG=mkI(gBox,new THREE.MeshBasicMaterial(),9000,false),DGl=mkI(gBall,phong({flatShading:false,transparent:true,opacity:.32,shininess:90,depthWrite:false}),200,false);
 const addM=()=>new THREE.MeshBasicMaterial({transparent:true,opacity:.5,blending:THREE.AdditiveBlending,depthWrite:false}),DGA=mkI(gBox,addM(),7000,false),DGB=mkI(gBall,addM(),4000,false);DGA.renderOrder=DGB.renderOrder=5;
@@ -1343,6 +1344,16 @@ function rayAt(px,py){ndc.set(px/cv.clientWidth*2-1,-(py/cv.clientHeight)*2+1);r
 function pickPlane(px,py,h){const r=rayAt(px,py),o=r.origin,d=r.direction;if(d.y>-.01)return null;const t=(h-o.y)/d.y;return{x:o.x+d.x*t+W/2,y:o.z+d.z*t+H/2,h}}
 function pickG(px,py){const r=rayAt(px,py),o=r.origin,d=r.direction;if(d.y>-.01)return null;let h=.25,X=0,Z=0;
   for(let k=0;k<5;k++){const t=(h-o.y)/d.y;X=o.x+d.x*t;Z=o.z+d.z*t;h=Math.max(groundAt(X+W/2,Z+H/2),-.1)}return{x:X+W/2,y:Z+H/2,h}}
+let GMODE='auto',GQ=LOW?2:3;try{GMODE=localStorage.getItem('realm-gfx')||'auto'}catch(e){}if(GMODE!=='auto')GQ=+GMODE;
+const GQN=['Lowest','Low','Medium','High'];
+function applyGQ(){const dpr=window.devicePixelRatio||1;ren.setPixelRatio([.6,.8,1,Math.min(LOW?1.5:2,dpr)][GQ]);
+  const sh=GQ>=2;if(sun.castShadow!==sh){sun.castShadow=sh;ren.shadowMap.needsUpdate=true}
+  const ms=GQ>=3?2048:1024;if(sun.shadow.mapSize.x!==ms){sun.shadow.mapSize.set(ms,ms);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}}
+  treeL.geometry=GQ>=3?gLeaf:gLeafLo;resize();const b=document.getElementById('gfxBtn');if(b)b.textContent='Graphics: '+(GMODE==='auto'?'Auto ('+GQN[GQ]+')':GQN[GQ])}
+const FPS={t:0,n:0,ms:0,slow:0,good:0};
+function fpsWatch(now){if(GMODE!=='auto'||document.hidden||!$('startM').hidden){FPS.lt=0;return}const dt=FPS.lt?(now-FPS.lt)/1000:0;FPS.lt=now;if(!dt||dt>1)return;FPS.n++;FPS.ms+=dt;if(FPS.ms<2)return;const avg=FPS.ms/FPS.n*1000;FPS.n=0;FPS.ms=0;
+  if(avg>26){FPS.good=0;if(++FPS.slow>=1&&GQ>0){GQ--;FPS.slow=0;applyGQ()}}
+  else if(avg<13){FPS.slow=0;if(++FPS.good>=6&&GQ<3){GQ++;FPS.good=0;applyGQ()}}else{FPS.slow=0;FPS.good=0}}
 function resize(){const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
 
 // ---------- 3D models
@@ -2042,10 +2053,11 @@ function iconFor(t,c){c.clearRect(0,0,88,88);c.save();c.scale(2,2);const tt=perf
 function renderTabs(){if(cat==='vip'&&!vip)cat='cre';$('tabs').innerHTML=CATS.filter(c=>c[0]!=='vip'||vip).map(([id,n,c])=>`<button class="tab${cat===id?' on':''}" data-c="${id}" style="--c:${c}">${n}</button>`).join('');
   $('bar').style.setProperty('--c',CATS.find(c=>c[0]===cat)[2])}
 function toolBtn(t){const open=isOpen(t);return`<button class="tool${tool===t.id?' on':''}${open?'':' lock'}" data-t="${t.id}" title="${t.name}"><canvas width="88" height="88"></canvas><span>${t.name}</span>${t.$?`<small>${SB()?'Free':'$'+t.$.toLocaleString('en-US')}</small>`:''}${open?'':`<em>${t.vip?(vip?String((S.cal0||0)+100):'VIP only'):t.alien?'Find planet':S.frozen&&t.yr>(S.fz??39)?'Old days':String(calFor(t.yr))}</em>`}</button>`}
+const ICC=new Map();
 function renderTools(){
   $('fixedTools').innerHTML=TOOLS.filter(t=>t.cat==='fixed').map(toolBtn).join('');
   $('tools').innerHTML=TOOLS.filter(t=>t.cat===cat&&!t.hide).map(toolBtn).join('');
-  for(const b of document.querySelectorAll('.tool'))iconFor(TOOLS.find(t=>t.id===b.dataset.t),b.querySelector('canvas').getContext('2d'));
+  for(const b of document.querySelectorAll('.tool')){const t=TOOLS.find(t=>t.id===b.dataset.t),cv2=b.querySelector('canvas');if(!t||!cv2)continue;const key=t.id+'|'+teamSel+'|'+(S&&S.me);let ic=ICC.get(key);if(!ic){ic=document.createElement('canvas');ic.width=cv2.width;ic.height=cv2.height;iconFor(t,ic.getContext('2d'));ICC.set(key,ic)}const c2=cv2.getContext('2d');c2.clearRect(0,0,cv2.width,cv2.height);c2.drawImage(ic,0,0)}
   $('teamBox').hidden=CQ()||!(cat==='bld'||cat==='mach'||cat==='vip'||cat==='cre'||cat==='def');$('brushBox').hidden=!(cat==='nat'||tool==='erase');
   $('teams').innerHTML=PEOPLE.map(f=>`<button class="btn${teamSel===f?' on':''}" data-f="${f}"><i style="background:${FAC[f].col}"></i>${FAC[f].name}</button>`).join('');
   $('brush').innerHTML=['S','M','L','XL'].map((n,i)=>`<button class="btn${brush===i?' on':''}" data-b="${i}">${n}</button>`).join('');
@@ -2209,7 +2221,7 @@ $('resBar').addEventListener('click',e=>{const q=e.target.closest('[data-rs]');i
 setInterval(updRes,500);
 $('baseBtn').addEventListener('click',()=>{if(!Wd)return;const bs=Wd.blds.filter(b=>b.hp>0&&!b.site&&own(b)&&UPB.has(b.t)&&b.t!=='fbase').sort((a,b)=>(b.blv||0)-(a.blv||0)||b.mh-a.mh);const b=bs[0];if(!b){toast('You have no main base on this planet. Build a Castle, Eye Tower, Keep or Fortress in the Build tab.');return}camS.tx=tx(b);camS.tz=ty(b)+2;camS.d=Math.max(14,camS.d*.6);follow=false;openBP(b)});
 function setCine(on){CINE=on;document.body.classList.toggle('cine',on);if(on){closePanels();camS.pitch=.45;camS.d=Math.max(22,camS.d)}}
-$('cineBtn').addEventListener('click',()=>setCine(true));$('cineX').addEventListener('click',()=>setCine(false));addEventListener('keydown',e=>{if(e.key==='Escape'&&CINE)setCine(false)});
+$('cineBtn').addEventListener('click',()=>setCine(true));$('gfxBtn').addEventListener('click',()=>{const order=['auto','3','2','1','0'];GMODE=order[(order.indexOf(GMODE)+1)%order.length];if(GMODE!=='auto')GQ=+GMODE;else{GQ=LOW?2:3;FPS.slow=FPS.good=0}try{localStorage.setItem('realm-gfx',GMODE)}catch(e){}applyGQ();toast(GMODE==='auto'?'Graphics: Auto. The game picks the best quality that stays smooth.':'Graphics: '+GQN[GQ]+(GQ<=1?'. Fastest, for older computers.':GQ===2?'. Smooth with shadows.':'. Best look.'))});applyGQ();$('cineX').addEventListener('click',()=>setCine(false));addEventListener('keydown',e=>{if(e.key==='Escape'&&CINE)setCine(false)});
 $('bpan').addEventListener('click',e=>{const q=e.target.closest('[data-bp]');if(!q||!BP)return;const a=q.dataset.bp,n=q.dataset.n;if(a==='x'){closeBP();return}if(a==='pick'){BPS=BPS===n?null:n;renderBP();return}let nn=n;if(a==='put'){const i=SLOPT.findIndex(o=>o[0]===BPS);if(i<0)return;nn=i*8+SLK.indexOf(n)}if(CLIENT){sendCmd({k:'bp',id:BP.id,a:a==='put'?'sl':a,n:+nn||0});if(a==='put')BPS=null;toast('Sent!');sfx('pop');return}bpAct(BP,a==='put'?'sl':a,nn)});
 
 // ---------- input
@@ -2539,7 +2551,7 @@ function netHostTick(now){if(!NET.host||!NET.started||!NET.room||!Wd)return;cons
   if(now-T.ev>=200){T.ev=now;let sh='',n=0;while(NET.shots.length&&sh.length<2000)sh+=NET.shots.shift();if(NET.shots.length>400)NET.shots=NET.shots.slice(-400);
     const pack=[];let len=sh.length;while(NET.evq.length){const j=JSON.stringify(NET.evq[0]).length;if(len+j>3600)break;pack.push(NET.evq.shift());len+=j}if(NET.evq.length>60)NET.evq=NET.evq.slice(-60);
     if(sh||pack.length)em('ev',{s:sh,f:pack})}
-  if(now-T.snap>=300){T.snap=now;const q=++NET.sseq,parts=chunks(Wd.units.filter(u=>u.hp>0),encU);const lf=[];for(const f of Wd.fx)if(f._n&&LONGFX.has(f.k))lf.push([f._n,...[f.x,f.y,f.t,f.a,f.r,f.px,f.py].map(v=>v==null?null:r2(v))]);parts.forEach((p,i)=>em('snap',{q,i,n:parts.length,u:p,lf:i?undefined:lf}))}
+  if(now-T.snap>=200){T.snap=now;const q=++NET.sseq,parts=chunks(Wd.units.filter(u=>u.hp>0),encU);const lf=[];for(const f of Wd.fx)if(f._n&&LONGFX.has(f.k))lf.push([f._n,...[f.x,f.y,f.t,f.a,f.r,f.px,f.py].map(v=>v==null?null:r2(v))]);parts.forEach((p,i)=>em('snap',{q,i,n:parts.length,u:p,lf:i?undefined:lf}))}
   if(now-T.blds>=1000||(NET.bChanged&&now-T.blds>=250)){T.blds=now;NET.bChanged=0;const q=++NET.bseq,parts=chunks(Wd.blds.filter(b=>b.hp>0),encB);parts.forEach((p,i)=>em('blds',{q,i,n:parts.length,b:p}))}
   if(now-T.tiles>=400){T.tiles=now;if(NET.td.size){for(const p of chunks([...NET.td],([i,t])=>enc(i,3)+enc(t,1),3700))em('tiles',{d:p});NET.td.clear()}
     let fs='';for(const k in Wd.fire){fs+=enc(+k,3);if(fs.length>3600)break}if(fs!==NET.lastFire){NET.lastFire=fs;em('tiles',{f:fs})}}
@@ -2607,7 +2619,7 @@ function frame(now){const dt=Math.min(.1,(now-last)/1000);last=now;
   if(k.q)camS.yaw+=1.6*dt;if(k.e)camS.yaw-=1.6*dt;if(k.r)camS.pitch+=dt;if(k.f)camS.pitch-=dt;if(k['=']||k['+'])camS.d*=1-dt;if(k['-'])camS.d*=1+dt;
   render(now/1000,dt);
   chatter(dt);popT-=dt;if(popT<=0){popT=.4;updPop()}
-  saveT+=dt;if(saveT>15){saveT=0;save()}
+  fpsWatch(now);saveT+=dt;if(saveT>20){saveT=0;(window.requestIdleCallback||setTimeout)(()=>save(),{timeout:3000})}
   requestAnimationFrame(frame)}
 function start(d){resize();updCam();
   let ok=false;if(d&&d.v===2&&d.worlds){try{load(d);ok=true}catch(e){}}
