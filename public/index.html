@@ -1089,7 +1089,7 @@ function regrow(){for(let k=0;k<400;k++){const i=Math.random()*N|0,t=Wd.tiles[i]
   if(t===CRATER&&(n===GRASS||n===FOREST)&&Math.random()<.5)setTile(i,GRASS);else if(t===GRASS&&n===FOREST&&!occ[i]&&Math.random()<.12)setTile(i,FOREST)}}
 function launchDone(f){if(S.unl>=PORDER.length){toast(`The ${FAC[f].name}' rocket reached orbit. Every planet is already found!`);return}
   const p=PORDER[S.unl];S.unl++;S.colon[p]=f;const nat=PLANETS[p].native;S.found[nat]=1;for(const q of natsOf(p))S.found[q]=1;award('planet');if(S.unl>=PORDER.length)award('allp');
-  toast(`The ${FAC[f].name} reached ${PLANETS[p].name}! Meet the ${FAC[nat].name}. Open Planets to travel there.`,'big');renderTools();updTop()}
+  toast(`The ${FAC[f].name} reached ${PLANETS[p].name}! Meet the ${FAC[nat].name}. Open Planets to travel there`+(S.mp?' together.':'.'),'big');renderTools();updTop()}
 
 // ---------- disasters & tools
 const stT=()=>CQ()?S.myTm:team(teamSel);
@@ -2067,7 +2067,7 @@ function drawPlanet(c,pid,lock){const P=PLANETS[pid],r=rng(PORDER.indexOf(pid)*3
   for(let y=0;y<220;y+=10)for(let x=0;x<220;x+=10){const h=n(x/60,y/60);c.fillStyle=P.pal[h<.42?DEEP:h<.48?WATER:h<.52?SAND:h<.6?GRASS:h<.66?FOREST:h<.72?MOUNT:SNOW];c.fillRect(x,y,10,10)}
   const gr=c.createRadialGradient(70,70,20,110,110,110);gr.addColorStop(0,'rgba(255,255,255,.15)');gr.addColorStop(1,'rgba(0,0,0,.55)');c.fillStyle=gr;c.fillRect(0,0,220,220);c.restore()}
 function renderPlanets(){$('plist').innerHTML=PORDER.map((p,i)=>{const P=PLANETS[p],open=i<S.unl||V()||SB(),here=S.cur===p,nat=P.native;
-  return`<div class="pl${open?'':' lock'}"><canvas width="220" height="220" data-p="${p}"></canvas><b>${open?P.name:'???'}</b><small>${open?P.desc+(nat?` Home of the ${FAC[nat].name}.`:''):'Launch a rocket to discover this planet.'}</small>${open?`<button class="btn ${here?'':'gold'}" data-go="${p}" ${here?'disabled':''}>${here?'You are here':'Travel'}</button>`:'<button class="btn" disabled>Locked</button>'}</div>`}).join('');
+  return`<div class="pl${open?'':' lock'}"><canvas width="220" height="220" data-p="${p}"></canvas><b>${open?P.name:'???'}</b><small>${open?P.desc+(nat?` Home of the ${FAC[nat].name}.`:''):'Launch a rocket to discover this planet.'}</small>${open?`<button class="btn ${here?'':'gold'}" data-go="${p}" ${here?'disabled':''}>${here?'You are here':S.mp?'Travel (everyone)':'Travel'}</button>`:'<button class="btn" disabled>Locked</button>'}</div>`}).join('');
   for(const c of $('plist').querySelectorAll('canvas'))drawPlanet(c.getContext('2d'),c.dataset.p)}
 function switchWorld(pid){if(BP)closeBP();const first=!WORLDS[pid];S.cur=pid;if(PLANETS[pid].native)S.found[PLANETS[pid].native]=1;for(const q of natsOf(pid))S.found[q]=1;Wd=WORLDS[pid]||(WORLDS[pid]=createWorld(pid));setDims(Wd.w||128,Wd.h||88);rebuildOcc();buildGrid();renderTerrain();P=[];sel=null;follow=false;
   const home=(CQ()&&Wd.blds.find(b=>b.tm===S.myTm))||Wd.blds.find(b=>b.f==='human'&&b.t==='castle')||Wd.blds.find(b=>PEOPLE.includes(b.f))||Wd.blds[0];camS.tx=home?tx(home):W/2;camS.tz=home?ty(home):H/2;camS.d=30;camS.pitch=.85;camS.yaw=.7;for(const u of Wd.units){u.ry=null;u.px=u.py=undefined}
@@ -2263,9 +2263,9 @@ $('dock').addEventListener('click',e=>{const b=e.target.closest('.tool');if(b){c
 $('speed').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;if(CLIENT){toast('Only the host can change the game speed.');return}S.speed=Math.min(2,+b.dataset.s);updTop()});
 $('mode').onclick=()=>{if(CLIENT){toast('Only the host can change the ages.');return}if(!S.frozen)S.fz=Math.max(39,Math.floor(techYr()));S.frozen=!S.frozen;toast(S.frozen?'Your people stay in this age. Their weapons will not change.':'Your people get smarter again. New weapons are on the way!');const e=era();if(e!==S.lastEra)S.lastEra=e;renderTools();updTop()};
 $('allyBtn').onclick=()=>{S.allied=!S.allied;toast(S.allied?'Elves, dwarves and humans are allies again.':'Every people for themselves! Elves, dwarves and humans now fight each other.');for(const u of Wd.units)u.tgt=null;updTop()};
-$('planetsBtn').onclick=()=>{if(S.mp){toast('Online games stay on Earth.');return}renderPlanets();$('space').hidden=false};
+$('planetsBtn').onclick=()=>{if(S.mp&&S.myTm==='spect'){toast('Watchers cannot travel.');return}renderPlanets();$('space').hidden=false};
 $('spaceClose').onclick=()=>{$('space').hidden=true};
-$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('space').hidden=true;switchWorld(b.dataset.go)}});
+$('plist').addEventListener('click',e=>{const b=e.target.closest('[data-go]');if(b){$('space').hidden=true;const g=b.dataset.go;if(S.mp){if(CLIENT){sendCmd({k:'go',p:g});toast(`Asking the host to fly everyone to ${PLANETS[g].name}...`)}else mpGo(g,null)}else switchWorld(g)}});
 function renderVip(){const p=$('vipPanel');
   p.innerHTML=vip?`<h2>You are VIP</h2><p>Your VIP tab has the Golden Castle, the Diamond Machine and 6 secret mega disasters: Mega Tornado, Mega Tsunami, Mega Volcano, Mega Earthquake, Mega Black Hole and Moon Crash. Your VIP tab and VIP quests open after 100 years, in <b>${(S.cal0||0)+100}</b>${S.year<100?` (${100-S.year} years to go)`:''}. You buy everything with your money, like everyone else.</p><div class="row"><button class="btn ${vipOn?'vip':''}" id="vipToggle">VIP unlocks: ${vipOn?'on':'off'}</button><button class="btn" id="vipClose">Close</button></div>`
   :`<h2>VIP</h2><p>VIP belongs only to the owner of this game.</p><button class="btn" id="vipClose">Close</button>`}
@@ -2481,15 +2481,33 @@ function netPeers(ch){for(const p of ch.peers)if(p.sameTab)NET.myPeer=p.peer;
     const sd=Wd&&Wd.sides&&Wd.sides.find(q=>q.peer===p.peer);if(sd&&!sd.left){sd.left=1;sd.bot=1;delete S.hum[sd.tm];const m=`${sd.nm} left the game. A bot takes over for now.`;toast(m,'big');em('toast',{s:m,b:1})}}}
 function runCmd(sd,c){const tm=sd.tm;if(!S.mp||!Wd)return;
   switch(c.k){
-  case 'tool':{const t=TOOLS.find(o=>o.id===c.id);if(!t||t.vip||t.hide||t.kind==='cash'||!baseOpen(t)||t.id==='pad')return;const x=+c.x,y=+c.y;if(!(x>=0&&y>=0&&x<W&&y<H))return;
+  case 'tool':{const t=TOOLS.find(o=>o.id===c.id);if(!t||t.vip||t.hide||t.kind==='cash'||!baseOpen(t))return;const x=+c.x,y=+c.y;if(!(x>=0&&y>=0&&x<W&&y<H))return;
     runAs(tm,()=>{const kt=tool,kx=mwx,ky=mwy,kp=PLACEW;tool=t.id;mwx=x;mwy=y;PLACEW=s2ids(c.w).map(id=>Wd.units.find(u=>u.id===id&&u.tm===tm&&u.job==='work')).filter(Boolean);try{applyTool(true)}finally{tool=kt;mwx=kx;mwy=ky;PLACEW=kp}});break}
-  case 'atk':runAs(tm,()=>{stI('attacks');sendArmy()});break;
+  case 'atk':runAs(tm,()=>{stI('attacks');sendArmy()});break; case 'go':mpGo(String(c.p||''),sd);break;
   case 'bp':{const b=Wd.blds.find(o=>o.id===+c.id&&o.tm===tm);if(b&&['tr','stop','up','ad','sl','wu'].includes(c.a))runAs(tm,()=>bpAct(b,c.a,+c.n||0));break}
   case 'ord':{const ids=new Set(s2ids(c.ids)),us=Wd.units.filter(u=>ids.has(u.id)&&u.tm===tm&&u.hp>0);if(us.length&&+c.x>=0&&+c.y>=0)runAs(tm,()=>issueOrder(us,+c.x,+c.y,true));break}
   case 'stop':{const ids=new Set(s2ids(c.ids));for(const u of Wd.units)if(ids.has(u.id)&&u.tm===tm){u.ord=null;u.raid=null}break}
   case 'ally':if(sideOf(c.to))allyAsk(tm,c.to);break;
   case 'brk':if(sideOf(c.to))allyBreak(tm,c.to);break;
   case 'ans':{const k=tm+'>'+c.to;if(NET.pendH[k]){delete NET.pendH[k];allyAnswer(tm,c.to,!!c.yes)}break}}}
+function mpHomes(){for(const sd of Wd.sides||[]){const b=Wd.blds.find(o=>o.tm===sd.tm&&(o.t==='castle'||o.t==='eye'||o.t==='nest'))||Wd.blds.find(o=>o.tm===sd.tm);if(b){sd.x=tx(b);sd.y=ty(b)}}}
+function mpNoFoe(){if((Wd.sides||[]).every(sd=>sd.tm===S.myTm||allied(S.myTm,sd.tm)))Wd.won=1}
+function mpSeedPlanet(p,prev){Wd=genWorld(p);rebuildOcc();Wd.sides=prev.sides.slice();Wd.foes=1;
+  const n=Wd.sides.length,a0=Math.random()*6.28;
+  Wd.sides.forEach((sd,i)=>{const a=a0+i/n*6.2832;settleSide(sd,W/2+Math.cos(a)*W*.34,H/2+Math.sin(a)*H*.34);
+    if(!sd.bot){const hb=Wd.blds.find(b=>b.tm===sd.tm);if(hb)for(let k=0;k<3;k++){const u=spawnNear(sd.f,hb);if(u)u.job='work'}}});
+  const nats=natsOf(p),far=(x,y,r)=>Wd.sides.every(sd=>sd.x==null||Math.hypot(x-sd.x,y-sd.y)>r);
+  for(let k=0;k<4+nats.length*2;k++){const nf=nats[k%nats.length];let j=findTile((x,y)=>far(x,y,22)&&canBuild(nf,'nest',x,y),rnd(0,W),rnd(0,H));if(j<0)j=findTile((x,y)=>far(x,y,12)&&canBuild(nf,'nest',x,y),rnd(0,W),rnd(0,H));if(j<0)continue;
+    const b=mkBld(nf,'nest',j%W,j/W|0);for(let q=0;q<Math.min(5,FAC[nf].cap||5);q++)spawnNear(nf,b)}
+  const w=Wd;Wd=prev;return w}
+function mpGo(p,by){if(!S.mp||!NET.host||!Wd||!PLANETS[p]||p===S.cur)return;const i=PORDER.indexOf(p);if(i<0||i>=S.unl)return;
+  NET.tallW??={};NET.tallW[S.cur]=NET.tall;const prev=Wd,fresh=!WORLDS[p];
+  if(fresh){NET.tall=new Map();WORLDS[p]=mpSeedPlanet(p,prev)}else NET.tall=NET.tallW[p]||new Map();
+  NET.td.clear();SELS.clear();Wd=null;switchWorld(p);mpHomes();if(fresh)mpNoFoe();
+  const who=by?by.nm:'The host',m=`${who} flew everyone to ${PLANETS[p].name}!`+(fresh&&p!=='earth'?` Watch out for the ${FAC[PLANETS[p].native].name}!`:'');
+  {const t=performance.now();NET.T.hud=0;NET.T.blds=t;NET.T.snap=t;NET.T.tiles=t;NET.T.full=t;netHostTick(t);NET.T.blds=0;NET.T.snap=0}netFull(true);em('toast',{s:m,b:1});toast(m,'big')}
+function clientGo(p){const prev=Wd;if(prev){prev.units=[];prev.blds=[]}NET.um=new Map();NET.bm=new Map();SELS.clear();if(BP)closeBP();
+  Wd=genWorld(p);Wd.sides=prev?prev.sides:[];Wd.foes=1;WORLDS[p]=Wd;Wd=null;NET.camSet=0;switchWorld(p);mpNoFoe();$('space').hidden=true}
 function runAs(tm,fn){const sd=sideOf(tm);if(!sd)return;const k={tm:S.myTm,me:S.me,m:S.money,st:S.st};S.myTm=tm;S.me=sd.f;S.money=S.pm[tm]??0;S.st=(NET.pst[tm]??={});NET.mute=tm;
   try{fn()}catch(e){console.error(e)}finally{S.pm[tm]=S.money;S.myTm=k.tm;S.me=k.me;S.money=k.m;S.st=k.st;NET.mute=null}}
 function mpStartGame(){const L=NET.L;if(!L||L.slots.length<2)return;NET.gid=(Date.now()%1e9)|0;
@@ -2526,7 +2544,7 @@ function netHostTick(now){if(!NET.host||!NET.started||!NET.room||!Wd)return;cons
   if(now-T.tiles>=400){T.tiles=now;if(NET.td.size){for(const p of chunks([...NET.td],([i,t])=>enc(i,3)+enc(t,1),3700))em('tiles',{d:p});NET.td.clear()}
     let fs='';for(const k in Wd.fire){fs+=enc(+k,3);if(fs.length>3600)break}if(fs!==NET.lastFire){NET.lastFire=fs;em('tiles',{f:fs})}}
   if(now-T.full>=2500){T.full=now;netFull(false)}
-  if(now-T.hud>=500){T.hud=now;em('hud',{y:S.year,sp:S.speed,fr:S.frozen?1:0,fz:S.fz,m:{...S.pm,[S.myTm]:Math.floor(S.money)},ic:{...S.pinc,[S.myTm]:S.inc},al:Object.keys(S.al||{}),sd:Wd.sides.map(s=>[s.tm,s.f,s.nm,s.bot?1:0]),wx:Wd.wx||''})}
+  if(now-T.hud>=500){T.hud=now;em('hud',{y:S.year,sp:S.speed,fr:S.frozen?1:0,fz:S.fz,m:{...S.pm,[S.myTm]:Math.floor(S.money)},ic:{...S.pinc,[S.myTm]:S.inc},al:Object.keys(S.al||{}),sd:Wd.sides.map(s=>[s.tm,s.f,s.nm,s.bot?1:0]),wx:Wd.wx||'',pl:S.cur,u:S.unl})}
   if(now-(T.start||0)>=1500&&NET.cfg){T.start=now;if(NET.cfg.slots.some(s=>s.peer&&s.k!=='h'&&!NET.acks[s.peer]))em('start',NET.cfg)}}
 function netFull(all){const arr=[...NET.tall];if(!arr.length)return;const per=900,n=Math.ceil(arr.length/per);
   const send=k=>em('tiles',{d:arr.slice(k*per,k*per+per).map(([i,t])=>enc(i,3)+enc(t,1)).join('')});if(all){for(let k=0;k<n;k++)send(k)}else{NET.fullI=(NET.fullI+1)%n;send(NET.fullI)}}
@@ -2544,7 +2562,7 @@ function netMsg(tp,m){const d=m&&m.data;if(m&&m.sameTab)return;
   else if(tp==='blds'&&typeof d.b==='string'){netBlds(d.b);if(d.i===d.n-1)netPrune(true)}
   else if(tp==='tiles'){NET.apply=true;try{if(typeof d.d==='string')for(let o=0;o+4<=d.d.length;o+=4){const i=dec(d.d,o,3),t=dec(d.d,o+3,1);if(i>=0&&i<N&&t>=0&&t<=CRATER)setTile(i,t)}
       if(typeof d.f==='string'){Wd.fire={};for(let o=0;o+3<=d.f.length;o+=3){const i=dec(d.f,o,3);if(i>=0&&i<N)Wd.fire[i]=5}}}finally{NET.apply=false}}
-  else if(tp==='hud'){const y=+d.y|0;S.speed=Math.max(0,Math.min(2,+d.sp|0));S.frozen=!!d.fr;S.fz=+d.fz||39;if(d.m&&typeof d.m==='object'){S.money=+d.m[S.myTm]||0}if(d.ic)S.inc=+d.ic[S.myTm]||0;
+  else if(tp==='hud'){if(typeof d.pl==='string'&&PLANETS[d.pl]&&d.pl!==S.cur)clientGo(d.pl);{const u=Math.max(1,Math.min(PORDER.length,+d.u|0));if(u>S.unl){for(let i=S.unl;i<u;i++){const q=PORDER[i];S.found[PLANETS[q].native]=1;for(const n of natsOf(q))S.found[n]=1;toast(`A rocket reached ${PLANETS[q].name}! Open Planets to travel there together.`,'big')}S.unl=u;renderTools()}}const y=+d.y|0;S.speed=Math.max(0,Math.min(2,+d.sp|0));S.frozen=!!d.fr;S.fz=+d.fz||39;if(d.m&&typeof d.m==='object'){S.money=+d.m[S.myTm]||0}if(d.ic)S.inc=+d.ic[S.myTm]||0;
     S.al={};if(Array.isArray(d.al))for(const k of d.al)if(typeof k==='string'&&k.length<20)S.al[k]=1;
     if(Array.isArray(d.sd))Wd.sides=d.sd.slice(0,8).filter(a=>Array.isArray(a)&&FAC[a[1]]).map(([tm,f,nm,bot])=>({tm:String(tm),f,nm:String(nm).slice(0,16),bot:+bot?1:0}));
     Wd.wx=d.wx==='rain'||d.wx==='snow'?d.wx:'';if(y!==S.year){S.year=y;clientYear()}updTop();const ak2=Object.keys(S.al).join();if(ak2!==NET.alK){NET.alK=ak2;if(!$('dipPanel').hidden)renderDip()}}
